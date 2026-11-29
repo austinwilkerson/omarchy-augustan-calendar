@@ -1,13 +1,19 @@
-# Quote and calendar sources
+# Daily reflection sources
 
-Quotes are short excerpts from public-domain texts. Only the author or speaker is displayed in the widget. Initial capitalization and typographic apostrophes are normalized. The collection contains two quotes per theme and rotates deterministically by week, month and year.
+The collection assigns 3,653 distinct excerpts to local civil dates from December 26, 2025 through December 26, 2035, inclusive (Augustan years 2026–2035). It includes all ordinary days, Christmas and Leap Day. Assignments never wrap. Outside that range, clients display no quote rather than repeat an earlier one.
 
-- Jesus: Matthew 5:9, King James Version. [Text](https://www.gutenberg.org/cache/epub/10/pg10.txt).
-- Paul: Ephesians 4:32 (excerpt), Romans 12:21, and 1 Corinthians 6:20 (excerpt), King James Version. [Text](https://www.gutenberg.org/cache/epub/10/pg10.txt).
-- Ralph Waldo Emerson: “Self-Reliance” and “Friendship,” *Essays*. [Text](https://www.gutenberg.org/cache/epub/16643/pg16643.txt).
-- Francis Bacon: “Of Studies,” *The Essays or Counsels, Civil and Moral*. [Text](https://www.gutenberg.org/cache/epub/575/pg575.txt).
-- Benjamin Franklin: *The Way to Wealth*, quoting the traditional proverb under Poor Richard's name. This is an attribution to Franklin's use, rather than a claim that he originated the saying. [Text](https://www.gutenberg.org/cache/epub/43855/pg43855.txt).
+## Editions
 
-Calendar structure and observances follow Austin Wilkerson's Augustan Calendar and his supplied 2024 Pocket Calendar. Leap Day follows the creator's confirmed rule: after Augustan Christmas, before the upcoming Gregorian leap February. Easter/Passover, Pentecost, and Crucifixion Remembered are fixed Augustan observances, not Gregorian church-calendar calculations.
+- **King James Version (1769)**: Bible text obtained from [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases/blob/master/formats/json/KJV.json). Attribution uses the biblical book and chapter/verse, avoiding claims that every line is spoken by Jesus or Paul. The KJV is public domain in the United States; its publication remains subject to special Crown rights in the United Kingdom.
+- **Marcus Aurelius, Meditations**, Meric Casaubon translation (1634), Project Gutenberg ebook 2680, via the [GITenberg mirror](https://github.com/GITenberg/Meditations_2680). Excerpts use the main text, excluding introduction, appendix, glossary and editorial notes.
+- **Ralph Waldo Emerson, Essays**, 1907 Merrill edition edited by Edna H. L. Turpin, Project Gutenberg ebook 16643, via the [GITenberg mirror](https://github.com/GITenberg/Essays-by-Ralph-Waldo-Emerson_16643). Excerpts use the essays, excluding introduction and notes.
 
-The initial high holy days follow the original website: the first day of each regular month. Additional fixed observances follow the pocket calendar: Petras 11, Ionus 40, Andreas 1, Philippos 11, and Thomas 1/4/5. Leap Day is marked separately on Thomas 6. Astronomical equinox/solstice predictions are not included.
+The complete source snapshots are in the [Android repository](https://github.com/austinwilkerson/augustan-calendar-android/tree/main/shared/sources). Gutenberg notices and licenses are retained with those snapshots. Original authors' texts are public domain in the United States; the application's MIT license does not override third-party rights or source notices.
+
+## Extraction and assignment
+
+the Android repository’s `tools/build_quotes.py` selects complete short verses or sentences, normalizes whitespace, excludes certain narrative openings and unsuitable wording, deduplicates punctuation/case variations, and assigns themed days before ordinary days. These are source-attributed excerpts selected with automated editorial rules, not a claim that every quotation has received individual human editorial review. Theme matching uses explicit vocabulary rules; contributors are welcome to improve contextual selection.
+
+Each record retains an ID, text, attribution, edition, source ID and locator. the Android repository’s `tools/verify_quotes.py` checks each record against the extraction from the vendored source, every date, theme vocabulary, normalized-text uniqueness, and Android/canonical equality. It does not establish that a sentence is an author's original aphorism rather than an allusion.
+
+`shared/quotes.json` is canonical. Android bundles an identical asset. `shared/Quotes.js` is generated for Omarchy. Dates are permanent: the builder preserves existing assignments. To correct a record, make an explicit reviewed change and check global uniqueness. To extend coverage, increase the ending year and add more source material if needed; never use modulo selection or reshuffle previous dates.

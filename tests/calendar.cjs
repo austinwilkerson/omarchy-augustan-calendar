@@ -20,7 +20,7 @@ assert.equal(c.theme(0,1),'Spirit');assert.equal(c.theme(0,5),'Soul');assert.equ
 assert.equal(c.theme(9,5),''); assert.equal(c.theme(9,6),'');
 for(let m=0;m<10;m++)for(let d=1;d<=40;d++){
  const theme=c.theme(m,d),quote=c.forDay(2026,m,d,theme);
- if(!theme)assert.equal(quote,null);else assert.ok(quote.text && quote.author);
+ if(d<=c.daysInMonth(2026,m)) assert.ok(quote.text && quote.author);
 }
 assert.equal(c.holidays(3,1).includes('Easter and Passover'),true);
 assert.equal(c.holidays(9,6).includes('Leap Day'),true);
@@ -36,3 +36,13 @@ assert.equal(c.label(new Date(2026,10,4,12),'date-percent'), 'Judas 34 50.0%');
 assert.equal(c.monthName(7,'numerical'),'Octember');
 assert.equal(c.monthName(7,'disciple'),'Judas');
 assert.equal(c.themeColor('Mind'),'#663399');
+
+const quoteTexts=new Set();
+for(let y=2026;y<=2035;y++)for(let m=0;m<10;m++)for(let d=1;d<=c.daysInMonth(y,m);d++){
+ const q=c.forDay(y,m,d,c.theme(m,d)); assert.ok(q && q.text && q.source);
+ const normalized=q.text.toLowerCase().replace(/[^a-z0-9]/g,'');
+ assert.equal(quoteTexts.has(normalized),false);quoteTexts.add(normalized);
+}
+assert.equal(quoteTexts.size,3653);
+assert.equal(c.forDay(2025,0,1,''),null);assert.equal(c.forDay(2036,0,1,''),null);
+console.log('All 3,653 daily quotes are present, attributed and unique; out-of-range dates do not cycle.');

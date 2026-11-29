@@ -247,7 +247,7 @@ Panel {
                             visible: root.quote!==null
                             width: parent.width; spacing: Style.space(10)
                             Rectangle { width: parent.width; height: Style.spacing.hairline; color: Qt.alpha(root.fg,0.12) }
-                            PlainText { width: parent.width; text: strings.t(root.selectedTheme).toUpperCase(); font.pixelSize: Style.font.caption; font.letterSpacing: 2; color: Model.themeColor(root.selectedTheme); horizontalAlignment: Text.AlignHCenter }
+                            PlainText { width: parent.width; text: (root.selectedTheme!=="" ? strings.t(root.selectedTheme) : strings.t("dailyReflection")).toUpperCase(); font.pixelSize: Style.font.caption; font.letterSpacing: 2; color: root.selectedTheme!=="" ? Model.themeColor(root.selectedTheme) : root.fg; horizontalAlignment: Text.AlignHCenter }
                             PlainText { width: parent.width-Style.space(40); anchors.horizontalCenter: parent.horizontalCenter; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; text: root.quote ? '“'+root.quote.text+'”' : ''; font.pixelSize: Style.font.body; lineHeight: 1.3 }
                             PlainText { width: parent.width; text: root.quote ? root.quote.author : ''; color: Qt.darker(root.fg,1.5); font.pixelSize: Style.font.bodySmall; horizontalAlignment: Text.AlignHCenter }
                         }

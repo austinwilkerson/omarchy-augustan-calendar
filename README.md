@@ -12,7 +12,7 @@ The Augustan calendar is an alternative calendar created by Austin Wilkerson. It
 
 It also uses decimal time. Instead of 24 hours, a day has 10 hours, each containing 100 minutes of 100 seconds. Conventional noon is **5:00:00**. The same moment can be shown as a percentage of the day: **7:95:45** is approximately **79.5%**. The day still begins at local midnight.
 
-Four days of each ten-day week invite a different focus: **Spirit**, **Soul**, **Mind**, and **Body**. The calendar marks them gently in green, blue, purple, and brown, and offers a short quote from Scripture, writers, or thinkers. Ordinary days leave that space quiet. Religious observances and day markings can be switched off independently; quotes have their own switch.
+Four days of each ten-day week invite a different focus: **Spirit**, **Soul**, **Mind**, and **Body**. The calendar marks them gently in green, blue, purple, and brown, and offers a short quote from Scripture, writers, or thinkers. Every day also has a daily reflection, including ordinary and festival days. Religious observances and day markings can be switched off independently; quotes have their own switch.
 
 The month names default to disciples, from Petras through Thomas. Numerical and seasonal names are available in settings. Thomas is the closing festival period, including Christmas and, when needed, Leap Day. The full rules and observances are described below.
 
@@ -42,7 +42,7 @@ The installer backs up any existing copy under `~/.local/state/omarchy/augustan-
 - **Left-click** opens the native calendar.
 - **Right-click** cycles through nine display formats and saves the selection.
 - **Gear** opens settings for month names, day markings, quotes, and bar placement.
-- **Click a day** to see its observances and, on themed days, its reflection.
+- **Click a day** to see its observances and its daily reflection.
 - **Click the large date**, press **Home** or **Enter** to return to today.
 - **Left/Right** browse months; **Up/Down** browse years.
 - **Escape** leaves settings, then closes the calendar. Clicking outside also closes it.
@@ -58,7 +58,7 @@ The four weekly themes fall on days 1 (Spirit), 5 (Soul), 6 (Mind), and 10 (Body
 
 Two independent settings control weekly special-day markings and high holy/religious observances. A line marks a themed day; a dot marks a holy day or observance. Hover for its name or select it for details. Hiding markings does not change quote preferences.
 
-The local quote collection mixes Scripture, writers and thinkers, with author attribution only. Quotes appear for the selected themed day; the area disappears on ordinary days. Opening always selects today. Eight initial quotes are bundled; add more in `Quotes.js`. Provenance is in [SOURCES.md](SOURCES.md).
+The local quote collection mixes Scripture, writers and thinkers, with author attribution only. Quotes appear for every selected day in Augustan years 2026–2035. Opening always selects today. The 3,653 distinct excerpts are shared with the Android app; dates outside that period show no quote and never cycle. Update the canonical collection in the Android repository and regenerate `Quotes.js`. Provenance is in [SOURCES.md](SOURCES.md).
 
 Time follows local civil time, including daylight saving changes. A day contains 10 hours × 100 minutes × 100 seconds, so one Augustan second is 0.864 conventional seconds. Calendar arithmetic uses civil-day ordinals to prevent daylight saving date drift.
 
@@ -78,7 +78,7 @@ bash -n install.sh
 bash tests/check-qml.sh
 ```
 
-Tests cover every calendar day from 1999 through 2401, leap and century boundaries, time conversion, all display formats, month navigation, observances, quote availability, ordinary-day hiding, year progress and tooltip escaping.
+Tests cover every calendar day from 1999 through 2401, leap and century boundaries, time conversion, all display formats, month navigation, observances, quote availability, daily quote coverage, year progress and tooltip escaping.
 
 For local integration, `omarchy-shell io.github.austinwilkerson.augustan.calendar status` reports panel state. The same IPC target offers `settings`, `cycleFormat`, `today`, `nextMonth`, `previousMonth`, and `selectDay <number>`. Open/close/toggle use `omarchy-shell io.github.austinwilkerson.augustan open` (or `close`/`toggle`).
 
@@ -87,3 +87,7 @@ MIT licensed. Quotes retain their original public-domain provenance.
 ## Version 1.1
 
 Right-click includes month/day/time with and without seconds and month/day/day-percentage formats. Hours run from 0 through 9 without a leading zero. Settings offer disciple (default), numerical, and seasonal month names and omit the redundant format picker. Quote theme headings and day underlines share their assigned fixed colors. Beside-clock placements center both clocks as one group and display a `|` between them.
+
+## Version 1.2
+
+Daily reflections now cover all 3,653 days of Augustan years 2026–2035 without repeating normalized quote text. Ordinary days show a neutral Daily reflection heading; themed headings keep their colors. The local-date schedule matches [Augustan Calendar for Android](https://github.com/austinwilkerson/augustan-calendar-android). No network access is added.
