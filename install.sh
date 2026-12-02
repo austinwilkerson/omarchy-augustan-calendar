@@ -3,7 +3,7 @@ set -euo pipefail
 source_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 id=io.github.austinwilkerson.augustan
 target="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/$id"
-section="${1:-centerBegin}"
+section="${1:-centerEnd}"
 case "$section" in centerBegin|centerEnd|left|right|center|tray) ;; *) echo 'Choose centerBegin, centerEnd, left, right, center, or tray.' >&2; exit 1;; esac
 omarchy plugin validate "$source_dir"
 if [[ -e "$target" && "$source_dir" != "$target" ]]; then

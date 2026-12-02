@@ -25,7 +25,7 @@ chmod +x "$check_dir/bin/omarchy"
 cp "$plugin_dir/"{Augustan.qml,Model.js,Quotes.js,PlainText.qml,SettingRow.qml} "$check_dir/Plugin/"
 cp -r "$plugin_dir/i18n" "$check_dir/Plugin/"
 # Expose the real lazy panel in the fixture copy only.
-sed -i '/id: root/a\    property alias testPanel: panel' "$check_dir/Plugin/Augustan.qml"
+sed -i '/^[[:space:]]*id: root$/a\    property alias testPanel: panel' "$check_dir/Plugin/Augustan.qml"
 cat > "$check_dir/shell.qml" <<'QML'
 import QtQuick
 import Quickshell

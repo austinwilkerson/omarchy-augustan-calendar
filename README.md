@@ -33,7 +33,7 @@ omarchy plugin add https://github.com/austinwilkerson/omarchy-augustan-calendar 
 omarchy bar move io.github.austinwilkerson.augustan --after omarchy.clock
 ```
 
-Or clone this repository and run `bash install.sh`. Its optional argument selects `centerBegin` (default, left of the regular clock), `centerEnd` (right of it), `left`, `right`, `center`, or `tray`. The plugin follows a vertical bar too. The regular clock remains part of a centered pair, and its format is preserved.
+Or clone this repository and run `bash install.sh`. Its optional argument selects `centerEnd` (default, right of the regular clock), `centerBegin` (left of it), `left`, `right`, `center`, or `tray`. The plugin follows a vertical bar too. The regular clock remains part of a centered pair, and its format is preserved.
 
 The installer backs up any existing copy under `~/.local/state/omarchy/augustan-backups/` (respecting XDG paths). When replacing the original web-link prototype, a shell restart may be needed once: `omarchy restart shell`.
 
@@ -91,3 +91,7 @@ Right-click includes month/day/time with and without seconds and month/day/day-p
 ## Version 1.2
 
 Daily reflections now cover all 3,653 days of Augustan years 2026–2035 without repeating normalized quote text. Ordinary days show a neutral Daily reflection heading; themed headings keep their colors. The local-date schedule matches [Augustan Calendar for Android](https://github.com/austinwilkerson/augustan-calendar-android). No network access is added.
+
+## Version 1.3
+
+Boundary-aligned one-shot timers replace fixed polling, light/dark WCAG 2.1 AA theme colors and alpha-muted typography adapt across light and dark Omarchy themes, and `centerEnd` is the unified default placement. The panel adds a localized Gregorian date subtitle, a "Today" return pill when browsing, mouse-wheel month navigation, smooth year-progress and hover transitions, radio vs. checkbox setting indicators, translated tooltips, clean source attributions (`Psalms 104:24 (KJV)`, `Author · Source`), and the cleaned, slim 3,653-day quote bundle (`Greenma` seasonal naming unified across Web, Omarchy, and Android).
