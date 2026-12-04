@@ -13,7 +13,7 @@ if [[ -e "$target" && "$source_dir" != "$target" ]]; then
 fi
 if [[ "$source_dir" != "$target" ]]; then
   mkdir -p "$target/i18n"
-  cp "$source_dir/"{Augustan.qml,Model.js,Quotes.js,PlainText.qml,SettingRow.qml,manifest.json,LICENSE} "$target/"
+  cp "$source_dir/"{Augustan.qml,Model.js,Quotes.js,quotes.json,PlainText.qml,SettingRow.qml,manifest.json,LICENSE} "$target/"
   cp "$source_dir/i18n/en.json" "$target/i18n/"
   # Remove the earlier web-link prototype when upgrading this plugin id.
   rm -f "$target/BarWidget.qml" "$target/Augustan-Calendar.html"

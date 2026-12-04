@@ -11,6 +11,9 @@ assert.equal(c.time(new Date(2024,0,1,23,59,59,999)), '9:99:99');
 console.log('Calendar round trips, leap boundaries, and decimal time passed.');
 
 vm.runInContext(fs.readFileSync('Quotes.js','utf8'),c);
+const quoteDays = JSON.parse(fs.readFileSync('quotes.json','utf8'));
+assert.ok(fs.statSync('Quotes.js').size < 4096, 'Quotes.js must remain a small helper for static analysis');
+assert.equal(c.forDay(null, 2026, 0, 1), null);
 assert.equal(c.plain('<img src="https://example.invalid">&'), '&');
 assert.equal(c.plain('Spirit & Soul <script>x</script>'), 'Spirit & Soul x');
 
@@ -23,7 +26,7 @@ assert.equal(c.label(new Date(2026,0,1,12),'time'),'5:00');
 assert.equal(c.theme(0,1),'Spirit');assert.equal(c.theme(0,5),'Soul');assert.equal(c.theme(0,6),'Mind');assert.equal(c.theme(0,10),'Body');assert.equal(c.theme(0,4),'');
 assert.equal(c.theme(9,5),''); assert.equal(c.theme(9,6),'');
 for(let m=0;m<10;m++)for(let d=1;d<=40;d++){
-    const theme=c.theme(m,d),quote=c.forDay(2026,m,d,theme);
+    const quote=c.forDay(quoteDays,2026,m,d);
     if(d<=c.daysInMonth(2026,m)) assert.ok(quote.text && quote.author);
 }
 assert.equal(c.holidays(3,1).includes('Easter and Passover'),true);
@@ -68,11 +71,18 @@ assert.equal(c.quoteAttribution({author:'Marcus Aurelius', source:'Meditations, 
 
 const quoteTexts=new Set();
 for(let y=2026;y<=2035;y++)for(let m=0;m<10;m++)for(let d=1;d<=c.daysInMonth(y,m);d++){
-    const q=c.forDay(y,m,d,c.theme(m,d)); assert.ok(q && q.text && q.source && q.author);
+    const q=c.forDay(quoteDays,y,m,d); assert.ok(q && q.text && q.source && q.author);
     assert.deepEqual(Object.keys(q).sort(), ['author','source','text']);
     const normalized=q.text.toLowerCase().replace(/[^a-z0-9]/g,'');
     assert.equal(quoteTexts.has(normalized),false); quoteTexts.add(normalized);
 }
 assert.equal(quoteTexts.size,3653);
-assert.equal(c.forDay(2025,0,1,''),null); assert.equal(c.forDay(2036,0,1,''),null);
+assert.equal(c.forDay(quoteDays,2025,0,1),null); assert.equal(c.forDay(quoteDays,2036,0,1),null);
+
+// Verify QML placement helper guards failed launch and hung commands
+const qml = fs.readFileSync('Augustan.qml', 'utf8');
+assert.match(qml, /id:\s*placementTimeout/);
+assert.match(qml, /onRunningChanged:/);
+assert.match(qml, /if\s*\(!placement\.running\s*&&\s*requestedPlacement\)/);
+assert.match(qml, /id:\s*quotesFile/);
 console.log('All 3,653 slim daily quotes are present, attributed and unique; out-of-range dates do not cycle.');

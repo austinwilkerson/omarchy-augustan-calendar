@@ -17,12 +17,16 @@ case "$*" in
         echo 'Fixture move rejected' >&2
         exit 1
         ;;
+    'bar move io.github.austinwilkerson.augustan --section left --index 0')
+        sleep 5
+        exit 0
+        ;;
     'bar move io.github.austinwilkerson.augustan --after omarchy.clock') exit 0 ;;
     *) echo 'Unexpected placement command' >&2; exit 2 ;;
 esac
 SH
 chmod +x "$check_dir/bin/omarchy"
-cp "$plugin_dir/"{Augustan.qml,Model.js,Quotes.js,PlainText.qml,SettingRow.qml} "$check_dir/Plugin/"
+cp "$plugin_dir/"{Augustan.qml,Model.js,Quotes.js,quotes.json,PlainText.qml,SettingRow.qml} "$check_dir/Plugin/"
 cp -r "$plugin_dir/i18n" "$check_dir/Plugin/"
 # Expose the real lazy panel in the fixture copy only.
 sed -i '/^[[:space:]]*id: root$/a\    property alias testPanel: panel' "$check_dir/Plugin/Augustan.qml"
@@ -88,6 +92,17 @@ ShellRoot {
         onTriggered: {
             if (calendar.placementState !== "idle" || calendar.placementError || calendar.settings.placement !== "centerEnd")
                 throw new Error("Successful move did not retain placement")
+            calendar.placementTimeoutMs = 200
+            calendar.place("left")
+            if (calendar.placementState !== "moving") throw new Error("Missing hung placement progress")
+            verifyTimeout.start()
+        }
+    }
+    Timer {
+        id: verifyTimeout; interval: 400
+        onTriggered: {
+            if (calendar.placementState !== "failed" || calendar.settings.placement !== "centerEnd")
+                throw new Error("Hung move did not time out and restore previous placement")
             console.log("AUGUSTAN_PANEL_THEME_AND_NAVIGATION_OK")
             Qt.quit()
         }

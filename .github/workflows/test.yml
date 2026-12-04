@@ -15,5 +15,5 @@ jobs:
           node-version: '22'
       - run: TZ=America/Louisville node tests/calendar.cjs
       - run: TZ=UTC node tests/calendar.cjs
-      - run: node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8')); JSON.parse(require('fs').readFileSync('i18n/en.json','utf8'));"
+      - run: node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8')); JSON.parse(require('fs').readFileSync('i18n/en.json','utf8')); JSON.parse(require('fs').readFileSync('quotes.json','utf8'));"
       - run: bash -n install.sh

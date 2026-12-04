@@ -23,6 +23,9 @@ Panel {
     property string placementError: ""
     property string requestedPlacement: ""
     property var previousPlacement
+    property int placementTimeoutMs: 10000
+    property var quoteDays: ({})
+    readonly property string quotesPath: decodeURIComponent(String(Qt.resolvedUrl("quotes.json")).replace(/^file:\/\//, ""))
     readonly property string placementState: requestedPlacement ? "moving" : placementError ? "failed" : "idle"
     readonly property bool vertical: bar ? bar.vertical : false
     readonly property string monthSystem: String(setting("monthNames", "disciple"))
@@ -32,7 +35,7 @@ Panel {
     readonly property bool showQuotes: setting("quotes", true) === true
     readonly property string selectedTheme: Model.theme(viewMonth, selectedDay)
     readonly property var selectedHolidays: showHoly ? Model.holidays(viewMonth, selectedDay) : []
-    readonly property var quote: showQuotes ? Quotes.forDay(viewYear, viewMonth, selectedDay, selectedTheme) : null
+    readonly property var quote: showQuotes ? Quotes.forDay(quoteDays, viewYear, viewMonth, selectedDay) : null
     readonly property color fg: Commons.Color.popups.text
     readonly property color mutedFg: Qt.alpha(root.fg, 0.62)
     readonly property bool isDark: Commons.Color.popups.background.hslLightness < 0.5
@@ -93,9 +96,15 @@ Panel {
         placement.command = (section === "centerBegin" || section === "centerEnd")
             ? ["omarchy", "bar", "move", root.moduleName, section === "centerBegin" ? "--before" : "--after", "omarchy.clock"]
             : ["omarchy", "bar", "move", root.moduleName, "--section", section, "--index", "0"];
+        placementTimeout.restart();
         placement.running = true;
+        if (!placement.running && requestedPlacement) {
+            root.finishPlacement(-1, placementDiagnostics.text.trim());
+        }
     }
     function finishPlacement(exitCode, detail) {
+        if (!requestedPlacement) return;
+        placementTimeout.stop();
         if (exitCode !== 0) {
             if (root.settings.placement === requestedPlacement) root.save("placement", previousPlacement);
             placementError = detail || strings.t("placementError");
@@ -104,10 +113,41 @@ Panel {
         previousPlacement = undefined;
     }
 
+    FileView {
+        id: quotesFile
+        path: root.quotesPath
+        printErrors: false
+        onLoaded: {
+            try { root.quoteDays = JSON.parse(text()); } catch (e) { root.quoteDays = ({}); }
+        }
+        onLoadFailed: root.quoteDays = ({})
+    }
+
     Process {
         id: placement
         stderr: StdioCollector { id: placementDiagnostics }
         onExited: function(exitCode) { root.finishPlacement(exitCode, placementDiagnostics.text.trim()) }
+        onRunningChanged: {
+            if (!running && root.requestedPlacement) {
+                Qt.callLater(function() {
+                    if (!placement.running && root.requestedPlacement) {
+                        root.finishPlacement(-1, placementDiagnostics.text.trim());
+                    }
+                });
+            }
+        }
+    }
+
+    Timer {
+        id: placementTimeout
+        interval: root.placementTimeoutMs
+        repeat: false
+        running: false
+        onTriggered: {
+            if (!root.requestedPlacement) return;
+            if (placement.running) placement.running = false;
+            root.finishPlacement(-1, placementDiagnostics.text.trim() || strings.t("placementError"));
+        }
     }
 
     Timer {
@@ -118,6 +158,7 @@ Panel {
     }
 
     Component.onCompleted: root.scheduleTick()
+    Component.onDestruction: placementTimeout.stop()
     onOpenedChanged: root.scheduleTick()
     onActiveFormatChanged: root.scheduleTick()
 
