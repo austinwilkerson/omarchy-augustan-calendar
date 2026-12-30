@@ -1,0 +1,54 @@
+name: Native QML checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  native-qml:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # Run the actual Quickshell fixture against pinned Omarchy 4.5.0
+      # components in an isolated, non-root headless Wayland session.
+      - name: Run native panel fixture on Arch Linux
+        shell: bash
+        run: |
+          docker run --rm -i -v "$GITHUB_WORKSPACE:/plugin:ro" archlinux:base-devel bash -s <<'ARCH'
+          set -euo pipefail
+          pacman -Syu --noconfirm --needed quickshell sway git ripgrep dbus ttf-dejavu mesa jq
+          git init /tmp/omarchy
+          git -C /tmp/omarchy remote add origin https://github.com/omacom/omarchy.git
+          git -C /tmp/omarchy fetch --depth=1 origin ac2690cd7be4f47e4a255f5e2e78d904d436b068
+          git -C /tmp/omarchy checkout --detach FETCH_HEAD
+          pacman -Q quickshell sway qt6-declarative
+          useradd --create-home tester
+          cat >/tmp/native-check <<'TEST'
+          set -euo pipefail
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          export OMARCHY_PATH=/tmp/omarchy
+          export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software
+          export WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
+          printf '%s\n' 'xwayland disable' 'output HEADLESS-1 resolution 1280x720' >"$XDG_RUNTIME_DIR/sway.conf"
+          sway -c "$XDG_RUNTIME_DIR/sway.conf" >"$XDG_RUNTIME_DIR/sway.log" 2>&1 &
+          compositor=$!
+          trap 'kill "$compositor" 2>/dev/null || true; cat "$XDG_RUNTIME_DIR/sway.log"; rm -rf "$XDG_RUNTIME_DIR"' EXIT
+          for _ in $(seq 1 60); do
+            socket=$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -type s -name 'wayland-*' -print -quit)
+            if [[ -n "$socket" ]]; then
+              export WAYLAND_DISPLAY="${socket##*/}"
+              break
+            fi
+            kill -0 "$compositor" || exit 1
+            sleep 0.25
+          done
+          test -n "${WAYLAND_DISPLAY:-}"
+          cd /plugin
+          bash tests/check-qml.sh
+          TEST
+          chmod +x /tmp/native-check
+          runuser -u tester -- dbus-run-session -- bash /tmp/native-check
+          ARCH
