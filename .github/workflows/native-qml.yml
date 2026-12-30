@@ -25,6 +25,9 @@ jobs:
           git -C /tmp/omarchy fetch --depth=1 origin ac2690cd7be4f47e4a255f5e2e78d904d436b068
           git -C /tmp/omarchy checkout --detach FETCH_HEAD
           pacman -Q quickshell sway qt6-declarative
+          # Sway may ship cap_sys_nice, which cannot be gained inside an unprivileged container.
+          # The software-rendered headless test does not require that capability.
+          if getcap /usr/bin/sway | grep -q .; then setcap -r /usr/bin/sway; fi
           useradd --create-home tester
           cat >/tmp/native-check <<'TEST'
           set -euo pipefail
