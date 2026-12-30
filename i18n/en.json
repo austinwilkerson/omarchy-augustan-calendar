@@ -14,6 +14,8 @@
   "next": "Next month",
   "place.centerBegin": "Left of the regular clock",
   "place.centerEnd": "Right of the regular clock",
+  "place.centerBegin.section": "Center-left bar section",
+  "place.centerEnd.section": "Center-right bar section",
   "place.left": "Left bar section",
   "place.right": "Right bar section",
   "place.center": "Center bar section",

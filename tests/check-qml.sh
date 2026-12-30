@@ -37,7 +37,12 @@ import qs.Commons as Commons
 import "Plugin" as Plugin
 
 ShellRoot {
-    Plugin.Augustan { id: calendar; manageIpc: false }
+    Plugin.Augustan {
+        id: calendar
+        manageIpc: false
+        settings: ({placement: "left", format: "date-time"})
+        liveLayout: ({center: ["omarchy.clock", calendar.moduleName]})
+    }
     Plugin.PlainText { id: label; text: '<img src="https://example.invalid/test">' }
     Plugin.SettingRow { id: row; label: "Theme check"; width: 300 }
     Timer {
@@ -81,17 +86,21 @@ ShellRoot {
             calendar.close()
             if (calendar.opened) throw new Error("Close failed")
             if (calendar.placementState !== "failed" || calendar.placementError !== "Fixture move rejected"
-                || calendar.settings.placement !== undefined)
-                throw new Error("Failed move did not restore previous placement")
+                || calendar.actualPlacement !== "centerEnd" || calendar.settings.placement !== "left")
+                throw new Error("Rejected move changed actual layout or legacy settings")
+            calendar.liveLayout = ({center: ["omarchy.clock"], right: [calendar.moduleName]})
+            if (calendar.placementError || calendar.actualPlacement !== "right")
+                throw new Error("Late acknowledged move did not reconcile")
             calendar.place("centerEnd")
+            calendar.liveLayout = ({center: ["omarchy.clock", calendar.moduleName]})
             verifyPlacement.start()
         }
     }
     Timer {
         id: verifyPlacement; interval: 250
         onTriggered: {
-            if (calendar.placementState !== "idle" || calendar.placementError || calendar.settings.placement !== "centerEnd")
-                throw new Error("Successful move did not retain placement")
+            if (calendar.placementState !== "idle" || calendar.placementError || calendar.actualPlacement !== "centerEnd" || calendar.settings.placement !== "left")
+                throw new Error("Successful move did not follow observed layout")
             calendar.placementTimeoutMs = 200
             calendar.place("left")
             if (calendar.placementState !== "moving") throw new Error("Missing hung placement progress")
@@ -101,8 +110,11 @@ ShellRoot {
     Timer {
         id: verifyTimeout; interval: 400
         onTriggered: {
-            if (calendar.placementState !== "failed" || calendar.settings.placement !== "centerEnd")
-                throw new Error("Hung move did not time out and restore previous placement")
+            if (calendar.placementState !== "failed" || calendar.actualPlacement !== "centerEnd" || calendar.settings.placement !== "left")
+                throw new Error("Hung move did not time out without changing layout")
+            calendar.liveLayout = ({center: ["omarchy.clock"], left: [calendar.moduleName]})
+            if (calendar.placementError || calendar.actualPlacement !== "left" || calendar.besideClock)
+                throw new Error("Late move after timeout did not reconcile")
             console.log("AUGUSTAN_PANEL_THEME_AND_NAVIGATION_OK")
             Qt.quit()
         }

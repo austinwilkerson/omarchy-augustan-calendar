@@ -28,12 +28,12 @@ maintainer decision.
 | Popup and settings | [Augustan.qml](Augustan.qml), Omarchy's Panel controller | Open starts in the calendar on Today. Gear opens settings. Escape returns to the calendar, then closes it. |
 | Today and browsing | [Augustan.qml](Augustan.qml), [Model.js](Model.js) | Open, Home and Today follow the live date. Selecting a day or stepping a month captures a browsing date. Midnight updates Today and keeps the browsing date. Month navigation clamps the day to the destination month. |
 | Clock and display settings | [Augustan.qml](Augustan.qml), [Model.js](Model.js) | Right-click advances the persisted display format. Second-precision formats select the faster timer. Month names, markings and quotes affect presentation without changing the selected date. |
-| Bar placement | [Augustan.qml](Augustan.qml), Omarchy's bar command | Idle → moving → idle or failed. The requested preference is staged before moving because Omarchy can recreate the widget. A rejected move restores the previous preference and reports the error. |
+| Bar placement | [Augustan.qml](Augustan.qml), Omarchy's bar command | Idle → moving → idle or failed. The live shell layout, not a separate inline preference or process exit status, determines position and clock spacing. A rejected, unconfirmed or timed-out move reports an error without writing settings. Late layout updates reconcile position and clear the error when they confirm the move. |
 
-The existing calendar status command includes `viewMode` and `placementState`
+The existing calendar status command includes `viewMode`, `placement` (observed position) and `placementState`
 alongside the selected date and error details. The isolated QML fixture tests
 date rollover in both view modes and uses a fake bar command to test placement
-rejection and retry.
+rejection, late layout updates and retry. `node tests/placement.cjs` additionally tests the placement functions with simulated process exits and snapshots. Native verification of this placement reconciliation change is pending on Omarchy.
 
 For 1.1.2 on Omarchy Stable 4.5, the panel code called the real bar command
 to move the Calendar to the right section and back beside the clock. The

@@ -24,5 +24,4 @@ case "$section" in
   centerBegin) omarchy bar move "$id" --before omarchy.clock ;;
   centerEnd) omarchy bar move "$id" --after omarchy.clock ;;
 esac
-omarchy bar set "$id" placement "$section"
 echo 'Omarchy Augustan Calendar installed. Click to open; right-click to cycle formats.'
