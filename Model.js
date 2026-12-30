@@ -105,3 +105,59 @@ function stepMonth(year, month, delta) {
 function plain(value) {
     return String(value).replace(/<[^>]*>/g, '').replace(/[<>]/g, '');
 }
+
+
+// Omarchy's bar.layoutConfig is the authoritative layout. A widget entry may
+// be an id string or an object carrying its inline preferences.
+function barEntryId(entry) {
+    return typeof entry === "string" ? entry : entry && entry.id;
+}
+function barLocation(layout, id) {
+    var sections = ["left", "centerBegin", "center", "centerEnd", "right", "tray"];
+    for (var s = 0; layout && s < sections.length; s++) {
+        var entries = layout[sections[s]];
+        if (!Array.isArray(entries)) continue;
+        for (var i = 0; i < entries.length; i++)
+            if (barEntryId(entries[i]) === id) return {section: sections[s], index: i};
+    }
+    return null;
+}
+function barClockSide(layout, id) {
+    var widget = barLocation(layout, id), clock = barLocation(layout, "omarchy.clock");
+    if (!widget || !clock || widget.section !== "center" || clock.section !== "center") return "";
+    if (widget.index === clock.index - 1) return "centerBegin";
+    if (widget.index === clock.index + 1) return "centerEnd";
+    return "";
+}
+function barPlacement(layout, id) {
+    var widget = barLocation(layout, id);
+    return widget ? barClockSide(layout, id) || widget.section : "";
+}
+function placementCommand(layout, id, choice) {
+    if (["left", "centerBegin", "center", "centerEnd", "right", "tray"].indexOf(choice) === -1) return null;
+    var clock = barLocation(layout, "omarchy.clock");
+    if (clock && clock.section === "center" && (choice === "centerBegin" || choice === "centerEnd"))
+        return ["omarchy", "bar", "move", id, choice === "centerBegin" ? "--before" : "--after", "omarchy.clock"];
+    return ["omarchy", "bar", "move", id, "--section", choice, "--index", "0"];
+}
+function placementMatches(layout, id, command) {
+    if (!command) return false;
+    var widget = barLocation(layout, id);
+    if (!widget) return false;
+    if (command[4] === "--before" || command[4] === "--after") {
+        var clock = barLocation(layout, command[5]);
+        return !!clock && clock.section === widget.section &&
+            widget.index === clock.index + (command[4] === "--before" ? -1 : 1);
+    }
+    return widget.section === command[5] && widget.index === 0;
+}
+// Center-at-index-zero and immediately-before-clock are identical when the
+// clock is the first remaining center entry; don't offer duplicate radios.
+function placementChoices(layout, id) {
+    var choices = ["centerBegin", "centerEnd", "left", "right", "center", "tray"];
+    var center = layout && Array.isArray(layout.center) ? layout.center : [];
+    var remaining = center.filter(function(entry) { return barEntryId(entry) !== id; });
+    if (remaining.length && barEntryId(remaining[0]) === "omarchy.clock" && barPlacement(layout, id) !== "center")
+        choices.splice(choices.indexOf("center"), 1);
+    return choices;
+}

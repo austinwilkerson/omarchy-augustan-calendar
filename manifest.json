@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.austinwilkerson.augustan",
   "name": "Omarchy Augustan Calendar",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "author": "Austin Wilkerson",
   "license": "MIT",
   "description": "A native Augustan calendar, decimal clock, day themes and reflections for Omarchy.",
@@ -22,8 +22,7 @@
       "specialDays": true,
       "holyDays": true,
       "quotes": true,
-      "monthNames": "disciple",
-      "placement": "centerEnd"
+      "monthNames": "disciple"
     },
     "schema": [
       {
@@ -53,20 +52,6 @@
           "percent"
         ],
         "defaultValue": "date-time"
-      },
-      {
-        "key": "placement",
-        "type": "enum",
-        "label": "Bar placement",
-        "options": [
-          "centerBegin",
-          "centerEnd",
-          "left",
-          "right",
-          "center",
-          "tray"
-        ],
-        "defaultValue": "centerEnd"
       },
       {
         "key": "specialDays",

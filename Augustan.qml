@@ -22,7 +22,16 @@ Panel {
     property bool editing: false
     property string placementError: ""
     property string requestedPlacement: ""
-    property var previousPlacement
+    property var requestedCommand: null
+    property var failedCommand: null
+    property int placementSerial: 0
+    property bool placementExited: false
+    property var liveLayout: bar && bar.layoutConfig ? bar.layoutConfig : null
+    readonly property string actualPlacement: Model.barPlacement(liveLayout, moduleName)
+    readonly property bool hasCenteredClock: {
+        var clock = Model.barLocation(liveLayout, "omarchy.clock");
+        return !!clock && clock.section === "center";
+    }
     property int placementTimeoutMs: 10000
     property var quoteDays: ({})
     readonly property string quotesPath: decodeURIComponent(String(Qt.resolvedUrl("quotes.json")).replace(/^file:\/\//, ""))
@@ -43,7 +52,7 @@ Panel {
     readonly property int countDays: Model.daysInMonth(viewYear, viewMonth)
     readonly property string selectedGregorianText: Model.gregorian(root.viewYear, root.viewMonth, root.selectedDay).toLocaleDateString(Qt.locale(Commons.I18n.formatLocale), Locale.LongFormat)
     Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
-    readonly property string clockSide: String(setting("placement", "centerEnd"))
+    readonly property string clockSide: Model.barClockSide(liveLayout, moduleName)
     readonly property bool besideClock: !vertical && (clockSide === "centerBegin" || clockSide === "centerEnd")
     readonly property real outerClockPadding: besideClock ? Style.spaceReal(8.5) : 0
     readonly property bool padLeft: besideClock && (Commons.I18n.rightToLeft ? clockSide === "centerEnd" : clockSide === "centerBegin")
@@ -67,7 +76,7 @@ Panel {
     function save(key, value) {
         var entry = {};
         entry.id = root.moduleName;
-        for (var k in root.settings) if (k !== "id") entry[k] = root.settings[k];
+        for (var k in root.settings) if (k !== "id" && k !== "placement") entry[k] = root.settings[k];
         if (value === undefined) delete entry[key];
         else entry[key] = value;
         root.settings = entry;
@@ -87,31 +96,47 @@ Panel {
     }
     function open() { goToToday(); editing = false; root.controller.show(); }
     function place(section) {
-        if (requestedPlacement) return;
-        previousPlacement = root.settings.placement;
+        if (requestedPlacement || placement.running || !actualPlacement) return;
+        var command = Model.placementCommand(liveLayout, moduleName, section);
+        if (!command) return;
+        placementError = "";
+        failedCommand = null;
+        if (Model.placementMatches(liveLayout, moduleName, command)) return;
+        placementSerial++;
         requestedPlacement = section;
-        root.placementError = "";
-        // The shell may recreate this panel when the move succeeds.
-        root.save("placement", section);
-        placement.command = (section === "centerBegin" || section === "centerEnd")
-            ? ["omarchy", "bar", "move", root.moduleName, section === "centerBegin" ? "--before" : "--after", "omarchy.clock"]
-            : ["omarchy", "bar", "move", root.moduleName, "--section", section, "--index", "0"];
+        requestedCommand = command;
+        placementExited = false;
+        // Never stage a second placement value in settings. Omarchy commits
+        // the layout itself; even a lost IPC reply cannot undo that move.
+        placement.command = command;
         placementTimeout.restart();
         placement.running = true;
-        if (!placement.running && requestedPlacement) {
-            root.finishPlacement(-1, placementDiagnostics.text.trim());
-        }
+        if (!placement.running && requestedPlacement)
+            finishPlacement(placementDiagnostics.text.trim());
     }
-    function finishPlacement(exitCode, detail) {
+    function finishPlacement(detail) {
         if (!requestedPlacement) return;
         placementTimeout.stop();
-        if (exitCode !== 0) {
-            if (root.settings.placement === requestedPlacement) root.save("placement", previousPlacement);
+        if (!Model.placementMatches(liveLayout, moduleName, requestedCommand)) {
+            failedCommand = requestedCommand;
             placementError = detail || strings.t("placementError");
         }
         requestedPlacement = "";
-        previousPlacement = undefined;
+        requestedCommand = null;
+        placementExited = false;
     }
+    function observePlacement() {
+        // The facade can publish its new snapshot after the subprocess exits,
+        // or even after a timeout. The layout always wins over exit status.
+        if (requestedPlacement && placementExited &&
+            Model.placementMatches(liveLayout, moduleName, requestedCommand))
+            finishPlacement("");
+        if (failedCommand && Model.placementMatches(liveLayout, moduleName, failedCommand)) {
+            failedCommand = null;
+            placementError = "";
+        }
+    }
+    onLiveLayoutChanged: observePlacement()
 
     FileView {
         id: quotesFile
@@ -126,13 +151,19 @@ Panel {
     Process {
         id: placement
         stderr: StdioCollector { id: placementDiagnostics }
-        onExited: function(exitCode) { root.finishPlacement(exitCode, placementDiagnostics.text.trim()) }
+        onExited: function(exitCode) {
+            if (!root.requestedPlacement) return;
+            root.placementExited = true;
+            if (exitCode !== 0) root.finishPlacement(placementDiagnostics.text.trim());
+            else root.observePlacement();
+        }
         onRunningChanged: {
             if (!running && root.requestedPlacement) {
+                var serial = root.placementSerial;
                 Qt.callLater(function() {
-                    if (!placement.running && root.requestedPlacement) {
-                        root.finishPlacement(-1, placementDiagnostics.text.trim());
-                    }
+                    if (serial === root.placementSerial && !placement.running &&
+                        root.requestedPlacement && !root.placementExited)
+                        root.finishPlacement(placementDiagnostics.text.trim());
                 });
             }
         }
@@ -145,8 +176,8 @@ Panel {
         running: false
         onTriggered: {
             if (!root.requestedPlacement) return;
+            root.finishPlacement(placementDiagnostics.text.trim());
             if (placement.running) placement.running = false;
-            root.finishPlacement(-1, placementDiagnostics.text.trim() || strings.t("placementError"));
         }
     }
 
@@ -165,7 +196,7 @@ Panel {
     // Small IPC surface for keyboard shortcuts and integration checks.
     ShellIpc {
         target: root.manageIpc ? (root.moduleName + ".calendar") : ""
-        function status(): string { return JSON.stringify({opened:root.opened,editing:root.editing,year:root.viewYear,month:root.viewMonth,day:root.selectedDay,viewMode:root.viewMode,theme:root.selectedTheme,quote:root.quote,format:root.activeFormat,specialDays:root.showSpecial,holyDays:root.showHoly,quotes:root.showQuotes,placementState:root.placementState,placementError:root.placementError}) }
+        function status(): string { return JSON.stringify({opened:root.opened,editing:root.editing,year:root.viewYear,month:root.viewMonth,day:root.selectedDay,viewMode:root.viewMode,theme:root.selectedTheme,quote:root.quote,format:root.activeFormat,specialDays:root.showSpecial,holyDays:root.showHoly,quotes:root.showQuotes,placement:root.actualPlacement,placementState:root.placementState,placementError:root.placementError}) }
         function cycleFormat(): void { root.save("format", Model.nextFormat(root.activeFormat)) }
         function settings(): void { root.open(); root.editing = true }
         function nextMonth(): void { root.moveMonth(1) }
@@ -508,14 +539,14 @@ Panel {
                         SettingRow { width: parent.width; label: strings.t("quotes"); checked: root.showQuotes; onToggled: root.save("quotes", !root.showQuotes) }
                         PlainText { text: strings.t("placement"); font.bold: true }
                         Repeater {
-                            model: ["centerBegin", "centerEnd", "left", "right", "center", "tray"]
+                            model: Model.placementChoices(root.liveLayout, root.moduleName)
                             SettingRow {
                                 required property string modelData
                                 width: parent.width
-                                label: strings.t("place." + modelData)
-                                checked: root.clockSide === modelData
+                                label: strings.t("place." + (!root.hasCenteredClock && (modelData === "centerBegin" || modelData === "centerEnd") ? modelData + ".section" : modelData))
+                                checked: root.actualPlacement === modelData
                                 exclusive: true
-                                enabled: root.placementState !== "moving"
+                                enabled: root.actualPlacement !== "" && root.placementState !== "moving" && !placement.running
                                 onToggled: root.place(modelData)
                             }
                         }

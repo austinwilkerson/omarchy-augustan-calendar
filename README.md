@@ -64,7 +64,7 @@ Time follows local civil time, including daylight saving changes. A day contains
 
 ## Settings and updates
 
-Preferences live in this widget's entry in `~/.config/omarchy/shell.json`. The built-in settings panel writes them through Omarchy's settings API. Git-installed copies can be updated with `omarchy plugin update io.github.austinwilkerson.augustan --yes`. For a copy installed by `install.sh`, pull the source and rerun that installer.
+Preferences live in this widget's entry in `~/.config/omarchy/shell.json`. The built-in settings panel writes them through Omarchy's settings API. Bar placement is the exception: Omarchy's actual bar layout is the sole source of truth for the selected position and clock separator. Legacy inline `placement` preferences are ignored and dropped the next time a calendar preference is saved. A timed-out or rejected command never overwrites the layout; a late successful move is reflected automatically. When Center and Left of the regular clock would put the widget in the same slot, only the latter is offered. Git-installed copies can be updated with `omarchy plugin update io.github.austinwilkerson.augustan --yes`. For a copy installed by `install.sh`, pull the source and rerun that installer.
 
 Remove it with `omarchy plugin remove io.github.austinwilkerson.augustan --yes`. The Gregorian clock is independent.
 
@@ -73,12 +73,13 @@ Remove it with `omarchy plugin remove io.github.austinwilkerson.augustan --yes`.
 ```bash
 TZ=America/Louisville node tests/calendar.cjs
 TZ=UTC node tests/calendar.cjs
+node tests/placement.cjs
 omarchy plugin validate .
 bash -n install.sh
 bash tests/check-qml.sh
 ```
 
-Tests cover every calendar day from 1999 through 2401, leap and century boundaries, time conversion, all display formats, month navigation, observances, quote availability, daily quote coverage, year progress and tooltip escaping.
+Placement regression tests exercise lost IPC acknowledgments, failed launches, deadlines, late layout updates, retries and manual moves. Calendar tests cover every calendar day from 1999 through 2401, leap and century boundaries, time conversion, all display formats, month navigation, observances, quote availability, daily quote coverage, year progress and tooltip escaping.
 
 For local integration, `omarchy-shell io.github.austinwilkerson.augustan.calendar status` reports panel state. The same IPC target offers `settings`, `cycleFormat`, `today`, `nextMonth`, `previousMonth`, and `selectDay <number>`. Open/close/toggle use `omarchy-shell io.github.austinwilkerson.augustan open` (or `close`/`toggle`).
 
@@ -95,3 +96,7 @@ Daily reflections now cover all 3,653 days of Augustan years 2026–2035 without
 ## Version 1.3
 
 Boundary-aligned one-shot timers replace fixed polling, light/dark WCAG 2.1 AA theme colors and alpha-muted typography adapt across light and dark Omarchy themes, and `centerEnd` is the unified default placement. The panel adds a localized Gregorian date subtitle, a "Today" return pill when browsing, mouse-wheel month navigation, smooth year-progress and hover transitions, radio vs. checkbox setting indicators, translated tooltips, clean source attributions (`Psalms 104:24 (KJV)`, `Author · Source`), and the cleaned, slim 3,653-day quote bundle (`Greenma` seasonal naming unified across Web, Omarchy, and Android).
+
+## Version 1.3.2
+
+Eliminates the redundant saved `placement` preference so the calendar reads Omarchy's live `bar.layoutConfig` as the single authoritative source of truth. Lost IPC acknowledgments, timeouts, failed launches, and manual bar moves can no longer leave the saved preference out of sync with the actual bar section or clock separator. Adds placement regression tests (`tests/placement.cjs`) and headless Arch Linux + Quickshell 0.3.2 native QML CI checks.
