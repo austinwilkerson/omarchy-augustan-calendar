@@ -96,3 +96,7 @@ Daily reflections now cover all 3,653 days of Augustan years 2026–2035 without
 ## Version 1.3
 
 Boundary-aligned one-shot timers replace fixed polling, light/dark WCAG 2.1 AA theme colors and alpha-muted typography adapt across light and dark Omarchy themes, and `centerEnd` is the unified default placement. The panel adds a localized Gregorian date subtitle, a "Today" return pill when browsing, mouse-wheel month navigation, smooth year-progress and hover transitions, radio vs. checkbox setting indicators, translated tooltips, clean source attributions (`Psalms 104:24 (KJV)`, `Author · Source`), and the cleaned, slim 3,653-day quote bundle (`Greenma` seasonal naming unified across Web, Omarchy, and Android).
+
+## Version 1.3.2
+
+Eliminates the redundant saved `placement` preference so the calendar reads Omarchy's live `bar.layoutConfig` as the single authoritative source of truth. Lost IPC acknowledgments, timeouts, failed launches, and manual bar moves can no longer leave the saved preference out of sync with the actual bar section or clock separator. Adds placement regression tests (`tests/placement.cjs`) and headless Arch Linux + Quickshell 0.3.2 native QML CI checks.

@@ -33,7 +33,7 @@ maintainer decision.
 The existing calendar status command includes `viewMode`, `placement` (observed position) and `placementState`
 alongside the selected date and error details. The isolated QML fixture tests
 date rollover in both view modes and uses a fake bar command to test placement
-rejection, late layout updates and retry. `node tests/placement.cjs` additionally tests the placement functions with simulated process exits and snapshots. Native verification of this placement reconciliation change is pending on Omarchy.
+rejection, late layout updates and retry. `node tests/placement.cjs` additionally tests the placement functions with simulated process exits and snapshots. For 1.3.2, `bash tests/check-qml.sh` is also verified in CI inside headless Arch Linux with Quickshell 0.3.2 and Omarchy 4.5.0 components (`Native QML checks`).
 
 For 1.1.2 on Omarchy Stable 4.5, the panel code called the real bar command
 to move the Calendar to the right section and back beside the clock. The
